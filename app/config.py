@@ -58,6 +58,14 @@ VOXOMOS_TIMEOUT = float(os.getenv("VOXOMOS_TIMEOUT", "120"))
 # Rows whose OCR confidence is below this are flagged for the CSP to check.
 OCR_MIN_CONFIDENCE = float(os.getenv("OCR_MIN_CONFIDENCE", "0.80"))
 
+# One-time first super admin, for servers where `create-admin` cannot be run
+# (e.g. eko-deploy gives no shell inside the container). Set BOTH as secrets,
+# deploy once, log in, then REMOVE both secrets. It only works while no admin
+# exists, so it can never replace or reset an existing admin.
+BOOTSTRAP_ADMIN_CODE = os.getenv("BOOTSTRAP_ADMIN_CODE", "").strip()
+BOOTSTRAP_ADMIN_PASSWORD = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "")
+BOOTSTRAP_ADMIN_NAME = os.getenv("BOOTSTRAP_ADMIN_NAME", "").strip()
+
 # Key for hashing opted-out mobiles. Never change after go-live.
 OPTOUT_KEY = os.getenv("OPTOUT_KEY", "") or SECRET_KEY or "dev-only-optout-key"
 

@@ -58,13 +58,30 @@ def _check_secret_key():
         raise SystemExit("Set a long random SECRET_KEY in .env before running in production")
 
 
+def _bootstrap_admin():
+    """Create the first super admin from BOOTSTRAP_ADMIN_* settings, only while no
+    admin exists. The password is never logged."""
+    if not (config.BOOTSTRAP_ADMIN_CODE and config.BOOTSTRAP_ADMIN_PASSWORD):
+        log.warning("No super admin yet - run: python -m app.cli create-admin")
+        return
+    try:
+        code = users.create_admin(config.BOOTSTRAP_ADMIN_CODE, config.BOOTSTRAP_ADMIN_NAME,
+                                  config.BOOTSTRAP_ADMIN_PASSWORD)
+    except users.UserError as e:
+        log.error("Could not create the first super admin from BOOTSTRAP_ADMIN_*: %s", e)
+        return
+    audit("admin_created", csp_id=code, where="bootstrap")
+    log.warning("First super admin %s created from BOOTSTRAP_ADMIN_* - now REMOVE those "
+                "secrets and redeploy", code)
+
+
 @asynccontextmanager
 async def lifespan(app):
     _check_secret_key()
     setup_logging()
     users.init_db()
     if not any(u["role"] == "admin" for u in users.list_users()):
-        log.warning("No super admin yet - run: python -m app.cli create-admin")
+        _bootstrap_admin()
     yield
 
 
